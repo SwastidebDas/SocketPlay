@@ -24,7 +24,7 @@ const wss = new WebSocket.Server({ server });
 
 wss.on("connection", (socket, req) => {
 
-    const url = new URL(req.url, "http://localhost:5000");
+    const url = new URL(req.url, "http://localhost:6000");
     const clientName = url.searchParams.get("clientname");
 
     socket.clientName = clientName;
@@ -56,6 +56,6 @@ wss.on("connection", (socket, req) => {
 
 });
 
-server.listen(5000, () => {
-    console.log("Server running at http://localhost:5000");
+server.listen(6000, () => {
+    console.log("Server running at http://localhost:6000");
 });
