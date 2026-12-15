@@ -5,7 +5,9 @@ const fs = require("fs");
 const path = require("path");
 
 const server = http.createServer((req, res) => {
-    if (req.url === "/") {
+
+    if (req.url.split("?")[0] === "/") {
+
         const file = fs.readFileSync(
             path.join(__dirname, "public", "index.html")
         );
@@ -20,15 +22,20 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocket.Server({ server });
 
-wss.on("connection", (socket) => {
+wss.on("connection", (socket, req) => {
 
-    console.log("New client connected!");
+    const url = new URL(req.url, "http://localhost:5000");
+    const clientName = url.searchParams.get("clientname");
+
+    socket.clientName = clientName;
+
+    console.log(`${clientName} connected!`);
 
     socket.on("message", (data) => {
 
         const message = data.toString();
 
-        console.log("Received:", message);
+        console.log(`Received from ${socket.clientName}:`, message);
 
         // Broadcast to every other connected client
         wss.clients.forEach((client) => {
@@ -37,14 +44,14 @@ wss.on("connection", (socket) => {
                 client !== socket &&
                 client.readyState === WebSocket.OPEN
             ) {
-                client.send(message);
+                client.send(`${socket.clientName} sent: ${message}`);
             }
 
         });
     });
 
     socket.on("close", () => {
-        console.log("Client disconnected!");
+        console.log(`${socket.clientName} disconnected!`);
     });
 
 });

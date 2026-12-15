@@ -2,22 +2,34 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>WebSocket Chat</title>
+    <title>RoomSync - WebSocket Chat</title>
 </head>
 
 <body>
 
-    <h2>WebSocket Chat</h2>
+    <h2>RoomSync Chat</h2>
 
-    <p id="status">Connecting...</p>
+    <div>
+        <input
+            type="text"
+            id="clientname"
+            placeholder="Enter your name"
+        />
 
-    <input
-        type="text"
-        id="message"
-        placeholder="Enter message"
-    />
+        <button onclick="connect()">Join Chat</button>
+    </div>
 
-    <button onclick="sendMessage()">Send</button>
+    <p id="status">Not connected</p>
+
+    <div>
+        <input
+            type="text"
+            id="message"
+            placeholder="Enter message"
+        />
+
+        <button onclick="sendMessage()">Send</button>
+    </div>
 
     <h3>Messages</h3>
 
@@ -25,43 +37,69 @@
 
     <script>
 
-        const socket = new WebSocket(
-            `ws://${location.host}`
-        );
+        let socket;
 
-        socket.onopen = () => {
-            document.getElementById("status").innerText =
-                "Connected";
-        };
+        function connect() {
 
-        socket.onmessage = (event) => {
+            const clientName = document
+                .getElementById("clientname")
+                .value.trim();
 
-            const li = document.createElement("li");
+            if (!clientName) {
+                alert("Please enter your name!");
+                return;
+            }
 
-            li.textContent = "Other client: " + event.data;
+            if (socket && socket.readyState !== WebSocket.CLOSED) {
+                alert("Already connected or connecting!");
+                return;
+            }
 
-            document.getElementById("messages")
-                .appendChild(li);
-        };
+            socket = new WebSocket(
+                `ws://${location.host}/?clientname=${encodeURIComponent(clientName)}`
+            );
 
-        socket.onclose = () => {
-            document.getElementById("status").innerText =
-                "Disconnected";
-        };
+            socket.onopen = () => {
 
-        socket.onerror = (error) => {
-            console.log("WebSocket error:", error);
-        };
+                document.getElementById("status").innerText =
+                    `Connected as ${clientName}`;
+
+                document.getElementById("clientname").disabled = true;
+            };
+
+            socket.onmessage = (event) => {
+
+                const li = document.createElement("li");
+
+                li.textContent = event.data;
+
+                document.getElementById("messages")
+                    .appendChild(li);
+            };
+
+            socket.onclose = () => {
+
+                document.getElementById("status").innerText =
+                    "Disconnected";
+
+                document.getElementById("clientname").disabled = false;
+            };
+
+            socket.onerror = (error) => {
+                console.log("WebSocket error:", error);
+            };
+        }
 
         function sendMessage() {
 
             const input = document.getElementById("message");
 
-            const message = input.value;
+            const message = input.value.trim();
 
             if (
+                !socket ||
                 socket.readyState !== WebSocket.OPEN ||
-                !message.trim()
+                !message
             ) return;
 
             socket.send(message);
